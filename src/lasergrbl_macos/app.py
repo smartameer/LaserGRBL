@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
-from PyQt6.QtCore import QEvent, QIODeviceBase, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtCore import QEvent, QIODeviceBase, QRect, QRectF, QSettings, QSize, Qt, QTimer
 from PyQt6.QtGui import (
     QAction,
     QBrush,
@@ -32,8 +32,12 @@ from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QFileDialog,
+    QFormLayout,
+    QFrame,
     QGraphicsEllipseItem,
     QGraphicsScene,
     QGraphicsView,
@@ -70,6 +74,29 @@ from .widgets import (
 )
 
 
+class SettingsDialog(QDialog):
+    def __init__(self, parent: QWidget, auto_sleep: bool, theme: str) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Settings")
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.theme_combo = QComboBox()
+        for label, value in (("System", "system"), ("Light", "light"), ("Dark", "dark")):
+            self.theme_combo.addItem(label, value)
+        self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(theme)))
+        form.addRow("Theme", self.theme_combo)
+        self.auto_sleep = QCheckBox("Send $SLP when a job completes")
+        self.auto_sleep.setChecked(auto_sleep)
+        form.addRow("Auto Sleep", self.auto_sleep)
+        layout.addLayout(form)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+
 class LaserControllerWindow(QMainWindow):
     def __init__(self, demo_mode: bool = False) -> None:
         super().__init__()
@@ -89,6 +116,7 @@ class LaserControllerWindow(QMainWindow):
         self.status_report = GrblStatus(raw="", state="Disconnected")
         self.current_position = (0.0, 0.0, 0.0)
         self.position_marker: QGraphicsEllipseItem | None = None
+        self._guide_items: list = []
         self.line_buffer = GrblLineBuffer()
         self.streamer = GCodeStreamer()
 
@@ -149,6 +177,10 @@ class LaserControllerWindow(QMainWindow):
         root_layout.addWidget(splitter, 1)
 
         self.setCentralWidget(root)
+        self._settings = QSettings("LaserGRBL", "LaserGRBL macOS")
+        self._auto_sleep = self._settings.value("autoSleep", False, type=bool)
+        self._theme = self._settings.value("theme", "system", type=str)
+        self._apply_theme()
         self._build_menu()
 
     def _build_top_bar(self) -> QHBoxLayout:
@@ -160,32 +192,39 @@ class LaserControllerWindow(QMainWindow):
         self.port_combo.setMaximumWidth(420)
         self.port_combo.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.port_combo.activated.connect(lambda _index: self.port_combo.clearFocus())
-        self.refresh_button = QPushButton("Refresh")
+        text_colour = self._icon_colour()
+        self.refresh_button = QPushButton()
+        self.refresh_button.setIcon(self._symbol_icon("refresh", text_colour))
         self.refresh_button.setToolTip("Rescan serial ports")
         self.refresh_button.clicked.connect(self.populate_ports)
-        self.connect_button = QPushButton("Connect")
+        self.connect_button = QPushButton()
         self.connect_button.setObjectName("primaryButton")
+        self.connect_button.setIcon(self._symbol_icon("link", QColor(Qt.GlobalColor.white)))
         self.connect_button.setToolTip("Connect to the selected port at 115200 baud")
         self.connect_button.clicked.connect(self.toggle_connection)
         bar.addWidget(self.port_combo)
-        bar.addWidget(self.refresh_button)
-        bar.addWidget(self.connect_button)
+        bar.addWidget(self._segment(self.refresh_button, self.connect_button))
 
-        self.emergency_button = QPushButton("Stop")
+        self.emergency_button = QPushButton()
+        self.emergency_button.setIcon(self._symbol_icon("stop", self._system_tint("red", self.palette())))
+        self.emergency_button.setToolTip("Emergency stop")
         self.emergency_button.clicked.connect(lambda: self.abort_job(confirm=False))
-        bar.addWidget(self.emergency_button)
+        self.stop_segment = self._segment(self.emergency_button)
+        bar.addWidget(self.stop_segment)
 
-        self.fit_button = QPushButton("Fit")
+        self.fit_button = QPushButton()
+        self.fit_button.setIcon(self._symbol_icon("fit", text_colour))
         self.fit_button.setToolTip("Fit the whole path in the preview")
         self.fit_button.clicked.connect(self.fit_preview)
         self.fit_button.setVisible(False)
-        bar.addWidget(self.fit_button)
-
-        self.crop_button = QPushButton("Crop")
+        self.crop_button = QPushButton()
+        self.crop_button.setIcon(self._symbol_icon("crop", text_colour))
         self.crop_button.setToolTip("Select the part of the artwork to generate from")
         self.crop_button.clicked.connect(self.toggle_crop)
         self.crop_button.setVisible(False)
-        bar.addWidget(self.crop_button)
+        self.fit_segment = self._segment(self.fit_button, self.crop_button)
+        self.fit_segment.setVisible(False)
+        bar.addWidget(self.fit_segment)
 
         bar.addStretch(1)
 
@@ -218,9 +257,8 @@ class LaserControllerWindow(QMainWindow):
     def _build_motion_card(self) -> Card:
         group = Card("Motion")
         layout = group.body
-        self.position_label = QLabel("X 0.000   Y 0.000   Z 0.000")
+        self.position_label = QLabel("X 0.000\nY 0.000\nZ 0.000")
         self.position_label.setToolTip("Work position")
-        group.add_header_widget(self.position_label)
         step_row = QHBoxLayout()
         step_row.addWidget(QLabel("Step"))
         self.jog_step = FloatStepperBox()
@@ -231,34 +269,34 @@ class LaserControllerWindow(QMainWindow):
         step_row.addWidget(self.jog_step, 1)
         layout.addLayout(step_row)
 
-        pad_row = QHBoxLayout()
-        pad_row.setSpacing(24)
+        pad_row = QGridLayout()
+        pad_row.setHorizontalSpacing(24)
         self.joystick = JoystickPad(150)
         self.joystick.jog.connect(self._on_joystick_jog)
-        self.joystick.homeRequested.connect(lambda: self.send_command("$H"))
+        self.joystick.homeRequested.connect(self.return_to_zero)
         z_column = QVBoxLayout()
         z_column.setSpacing(8)
         self.z_plus_button = QPushButton("Z+")
         self.z_minus_button = QPushButton("Z−")
         self.z_plus_button.clicked.connect(lambda: self.jog(z=self.jog_step.value()))
         self.z_minus_button.clicked.connect(lambda: self.jog(z=-self.jog_step.value()))
-        z_column.addStretch()
         z_column.addWidget(self.z_plus_button)
         z_column.addWidget(self.z_minus_button)
         z_column.addStretch()
-        pad_row.addStretch()
-        pad_row.addWidget(self.joystick)
-        pad_row.addLayout(z_column)
-        pad_row.addStretch()
+        pad_row.setColumnStretch(0, 1)
+        pad_row.setColumnStretch(2, 1)
+        pad_row.addWidget(self.position_label, 0, 0, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        pad_row.addWidget(self.joystick, 0, 1, Qt.AlignmentFlag.AlignCenter)
+        pad_row.addLayout(z_column, 0, 2, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         layout.addLayout(pad_row)
 
         action_row = QHBoxLayout()
         self.unlock_button = QPushButton()
-        self.unlock_button.setIcon(self._lock_icon(True, self.palette()))
+        self.unlock_button.setIcon(self._lock_icon(True, self._icon_colour()))
         self.unlock_button.setIconSize(QSize(16, 16))
         self.unlock_button.setToolTip("Unlock GRBL ($X) after an alarm")
         self.unlock_button.setAccessibleName("Unlock")
-        self.zero_button = QPushButton("Set work zero")
+        self.zero_button = QPushButton("Set Home")
         self.unlock_button.clicked.connect(lambda: self.send_command("$X"))
         self.zero_button.clicked.connect(self.set_work_zero)
         action_row.addWidget(self.unlock_button)
@@ -364,7 +402,7 @@ class LaserControllerWindow(QMainWindow):
         self.threshold_input.setRange(0, 255)
         self.threshold_input.setValue(220)
         self.aspect_lock = QPushButton()
-        self.aspect_lock.setIcon(self._lock_icon(True, self.palette()))
+        self.aspect_lock.setIcon(self._lock_icon(True, self._icon_colour(accent=True)))
         self.aspect_lock.setIconSize(QSize(16, 16))
         self.aspect_lock.setCheckable(True)
         self.aspect_lock.setChecked(True)
@@ -450,6 +488,7 @@ class LaserControllerWindow(QMainWindow):
         self.preview_view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.preview_view.setFrameShape(QGraphicsView.Shape.NoFrame)
         self.preview_view.selectionChanged.connect(self._on_selection_changed)
+        self.preview_view.viewChanged.connect(self._update_position_guides)
 
         self.horizontal_ruler = RulerWidget(self.preview_view, Qt.Orientation.Horizontal)
         self.vertical_ruler = RulerWidget(self.preview_view, Qt.Orientation.Vertical)
@@ -530,6 +569,11 @@ class LaserControllerWindow(QMainWindow):
         save_action.triggered.connect(self.save_gcode)
         file_menu.addAction(save_action)
         file_menu.addSeparator()
+        settings_action = QAction("Settings…", self)
+        settings_action.setMenuRole(QAction.MenuRole.PreferencesRole)
+        settings_action.setShortcut(QKeySequence.StandardKey.Preferences)
+        settings_action.triggered.connect(self.show_settings)
+        file_menu.addAction(settings_action)
         quit_action = QAction("Quit", self)
         quit_action.setShortcut(QKeySequence.StandardKey.Quit)
         quit_action.triggered.connect(self.close)
@@ -540,6 +584,11 @@ class LaserControllerWindow(QMainWindow):
         machine_menu.addAction("Request Settings ($$)", lambda: self.send_command("$$"))
         machine_menu.addAction("Request Parser State ($G)", lambda: self.send_command("$G"))
         machine_menu.addAction("Soft Reset", self.soft_reset)
+        machine_menu.addAction("Sleep Controller ($SLP)", self.sleep_machine)
+        machine_menu.addSeparator()
+        machine_menu.addAction("Set Home Position (G28.1)", self.set_home_position)
+        machine_menu.addAction("Go to Home (G28)", self.go_home)
+        machine_menu.addAction("Go to Work Zero (X0 Y0)", self.go_to_work_zero)
 
         help_menu = self.menuBar().addMenu("Help")
         help_menu.addAction("Laser Safety", self.show_safety)
@@ -608,6 +657,18 @@ class LaserControllerWindow(QMainWindow):
         ):
             self.preview_timer.start()  # redraw grid/axes in the new appearance
             self._apply_field_style()
+            self._refresh_palette_icons()
+
+    def _refresh_palette_icons(self) -> None:
+        if not hasattr(self, "refresh_button"):
+            return
+        text_colour = self._icon_colour()
+        self.refresh_button.setIcon(self._symbol_icon("refresh", text_colour))
+        self.fit_button.setIcon(self._symbol_icon("fit", text_colour))
+        self.crop_button.setIcon(self._symbol_icon("crop", text_colour))
+        self.emergency_button.setIcon(self._symbol_icon("stop", self._system_tint("red", self.palette())))
+        self.unlock_button.setIcon(self._lock_icon(True, text_colour))
+        self.aspect_lock.setIcon(self._lock_icon(self.aspect_lock.isChecked(), self._icon_colour(accent=self.aspect_lock.isChecked())))
 
     @staticmethod
     def _system_tint(name: str, palette: QPalette) -> QColor:
@@ -621,13 +682,82 @@ class LaserControllerWindow(QMainWindow):
         return QColor(dark if is_dark else light)
 
     @staticmethod
-    def _lock_icon(locked: bool, palette: QPalette) -> QIcon:
+    def _segment(*buttons: QPushButton) -> QFrame:
+        segment = QFrame()
+        segment.setObjectName("segment")
+        segment.setStyleSheet(
+            "QFrame#segment { background: rgba(142, 142, 147, 0.25); border-radius: 8px; }"
+            " QFrame#segment QPushButton { background: transparent; border: none; border-radius: 6px; }"
+            " QFrame#segment QPushButton:hover { background: rgba(142, 142, 147, 0.35); }"
+            " QFrame#segment QPushButton:default { background: #0a84ff; }"
+        )
+        row = QHBoxLayout(segment)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        for button in buttons:
+            button.setIconSize(QSize(16, 16))
+            button.setMinimumSize(40, 30)
+            row.addWidget(button)
+        return segment
+
+    @staticmethod
+    def _symbol_icon(name: str, colour: QColor) -> QIcon:
         pixmap = QPixmap(32, 32)
         pixmap.setDevicePixelRatio(2)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        colour = palette.color(QPalette.ColorRole.ButtonText)
+        painter.setPen(QPen(colour, 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if name == "refresh":
+            arc = QPainterPath()
+            arc.arcMoveTo(QRectF(3.0, 3.0, 10.0, 10.0), 40)
+            arc.arcTo(QRectF(3.0, 3.0, 10.0, 10.0), 40, 280)
+            painter.drawPath(arc)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(colour)
+            head = QPainterPath()
+            head.moveTo(13.4, 9.3)
+            head.lineTo(13.5, 12.6)
+            head.lineTo(10.1, 9.8)
+            head.closeSubpath()
+            painter.drawPath(head)
+        elif name in ("link", "unlink"):
+            offset = 2.6 if name == "link" else 4.0
+            painter.translate(8.0, 8.0)
+            painter.rotate(-45)
+            for dx in (-offset, offset):
+                painter.drawRoundedRect(QRectF(dx - 3.2, -2.3, 6.4, 4.6), 2.3, 2.3)
+        elif name == "stop":
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(colour)
+            painter.drawRoundedRect(QRectF(4.0, 4.0, 8.0, 8.0), 1.5, 1.5)
+        elif name == "fit":
+            corners = QPainterPath()
+            for x, y, sx, sy in ((3, 3, 1, 1), (13, 3, -1, 1), (3, 13, 1, -1), (13, 13, -1, -1)):
+                corners.moveTo(x, y + 3 * sy)
+                corners.lineTo(x, y)
+                corners.lineTo(x + 3 * sx, y)
+            painter.drawPath(corners)
+        elif name == "crop":
+            marks = QPainterPath()
+            marks.moveTo(5, 1)
+            marks.lineTo(5, 11)
+            marks.lineTo(15, 11)
+            marks.moveTo(1, 5)
+            marks.lineTo(11, 5)
+            marks.lineTo(11, 15)
+            painter.drawPath(marks)
+        painter.end()
+        return QIcon(pixmap)
+
+    @staticmethod
+    def _lock_icon(locked: bool, colour: QColor) -> QIcon:
+        pixmap = QPixmap(32, 32)
+        pixmap.setDevicePixelRatio(2)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         lift = 0.0 if locked else -2.0
         shackle = QPainterPath()
         shackle.moveTo(5.5, 7.5 + lift)
@@ -652,6 +782,67 @@ class LaserControllerWindow(QMainWindow):
 
     def _dark_appearance(self) -> bool:
         return self.palette().color(QPalette.ColorRole.Window).lightness() < 128
+
+    def _icon_colour(self, accent: bool = False) -> QColor:
+        if accent:
+            return QColor(Qt.GlobalColor.white)
+        return QColor("#f5f5f7") if self._dark_appearance() else QColor("#1d1d1f")
+
+    def show_settings(self) -> None:
+        dialog = SettingsDialog(self, self._auto_sleep, self._theme)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._auto_sleep = dialog.auto_sleep.isChecked()
+        self._theme = dialog.theme_combo.currentData()
+        self._settings.setValue("autoSleep", self._auto_sleep)
+        self._settings.setValue("theme", self._theme)
+        self._apply_theme()
+
+    def _apply_theme(self) -> None:
+        schemes = {"light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}
+        QGuiApplication.styleHints().setColorScheme(schemes.get(self._theme, Qt.ColorScheme.Unknown))
+
+    def sleep_machine(self) -> None:
+        if not self.connected or self.streamer.is_active:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Sleep controller",
+            "Send $SLP? The steppers will be disabled and GRBL must be reset before it moves again.",
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.send_command("$SLP")
+
+    def set_home_position(self) -> None:
+        if not self.connected or self.streamer.is_active:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Set home position",
+            "Store the current machine position as the home position (G28.1)? It is saved on the controller.",
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.send_command("G28.1")
+
+    def go_home(self) -> None:
+        self._move_with_confirmation("G28", "Move to the stored home position (G28)?")
+
+    def go_to_work_zero(self) -> None:
+        self._move_with_confirmation("G90 G0 X0 Y0", "Move to work zero X0 Y0 at rapid speed?")
+
+    def return_to_zero(self) -> None:
+        if not self.connected or self.streamer.is_active:
+            return
+        self.send_command("M5")
+        self.send_command("G90 G0 X0 Y0")
+
+    def _move_with_confirmation(self, command: str, question: str) -> None:
+        if not self.connected or self.streamer.is_active:
+            return
+        answer = QMessageBox.question(self, "Move machine", question)
+        if answer == QMessageBox.StandardButton.Yes:
+            self.send_command("M5")
+            self.send_command(command)
 
     def populate_ports(self) -> None:
         current = self.port_combo.currentData()
@@ -859,7 +1050,7 @@ class LaserControllerWindow(QMainWindow):
         if report.work_position is not None:
             self.current_position = report.work_position
             x, y, z = report.work_position
-            self.position_label.setText(f"X {x:.3f}   Y {y:.3f}   Z {z:.3f}")
+            self.position_label.setText(f"X {x:.3f}\nY {y:.3f}\nZ {z:.3f}")
             self._update_position_marker()
         self._set_status(report.state)
         self._update_controls()
@@ -877,7 +1068,8 @@ class LaserControllerWindow(QMainWindow):
         self.status_chip.setText(f'<span style="color:{dot}; font-size:16px">●</span>&nbsp;{html.escape(state)}')
 
     def _set_connected(self, connected: bool) -> None:
-        self.connect_button.setText("Disconnect" if connected else "Connect")
+        self.connect_button.setIcon(self._symbol_icon("unlink" if connected else "link", QColor(Qt.GlobalColor.white)))
+        self.connect_button.setToolTip("Disconnect from the controller" if connected else "Connect to the selected port at 115200 baud")
         self._update_controls()
 
     def _update_controls(self) -> None:
@@ -898,8 +1090,10 @@ class LaserControllerWindow(QMainWindow):
         self.abort_button.setEnabled(busy)
         self.emergency_button.setEnabled(self.connected)
         self.emergency_button.setVisible(self.connected)
+        self.stop_segment.setVisible(self.connected)
         has_content = self.artwork_pixmap is not None or bool(self.gcode_editor.toPlainText().strip())
         self.fit_button.setVisible(has_content)
+        self.fit_segment.setVisible(has_content)
         self.crop_button.setVisible(self.artwork_pixmap is not None)
         self.crop_button.setEnabled(not busy)
         self.gcode_editor.setReadOnly(busy)
@@ -950,8 +1144,8 @@ class LaserControllerWindow(QMainWindow):
     def set_work_zero(self) -> None:
         answer = QMessageBox.question(
             self,
-            "Set work zero",
-            "Set the current position as X0 Y0 Z0 in the active work coordinate system?",
+            "Set Home",
+            "Set the current position as Home (X0 Y0 Z0)? The Home button returns the head here.",
         )
         if answer == QMessageBox.StandardButton.Yes:
             self.send_command("G10 L20 P1 X0 Y0 Z0")
@@ -1005,7 +1199,7 @@ class LaserControllerWindow(QMainWindow):
         self.preview_timer.start()
 
     def _on_aspect_lock_toggled(self, locked: bool) -> None:
-        self.aspect_lock.setIcon(self._lock_icon(locked, self.palette()))
+        self.aspect_lock.setIcon(self._lock_icon(locked, self._icon_colour(accent=locked)))
         self.aspect_lock.setToolTip(
             "Aspect ratio locked: changing width or height keeps the image proportions.\nClick to unlock."
             if locked
@@ -1130,7 +1324,6 @@ class LaserControllerWindow(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
         self.gcode_editor.setPlainText("\n".join(commands))
-        self._show_bottom_tab(self.gcode_editor)
         self.render_preview()
         self._log("INFO", f"Generated {len(commands):,} G-code lines", "#8fc7ff")
 
@@ -1164,6 +1357,9 @@ class LaserControllerWindow(QMainWindow):
         self._selection_item = None
         self.preview_scene.clear()
         self.position_marker = None
+        self._guide_items = []
+        self.horizontal_ruler.set_span(None)
+        self.vertical_ruler.set_span(None)
         segments = parse_motion_segments(self.gcode_editor.toPlainText())
         x_values = [coordinate for segment in segments for coordinate in (segment.start[0], segment.end[0])]
         y_values = [coordinate for segment in segments for coordinate in (segment.start[1], segment.end[1])]
@@ -1223,6 +1419,8 @@ class LaserControllerWindow(QMainWindow):
         outline = QPen(QColor("#e56b2f"), 0)
         outline.setStyle(Qt.PenStyle.DotLine)
         self.preview_scene.addRect(0, -height_mm, width_mm, height_mm, outline)
+        self.horizontal_ruler.set_span(0, width_mm, f"{width_mm:.2f} mm")
+        self.vertical_ruler.set_span(0, height_mm, f"{height_mm:.2f} mm")
 
     def _draw_grid(self, minimum_x: float, maximum_x: float, minimum_y: float, maximum_y: float) -> None:
         span = max(maximum_x - minimum_x, maximum_y - minimum_y, 10)
@@ -1247,6 +1445,8 @@ class LaserControllerWindow(QMainWindow):
         self.preview_scene.addLine(0, -start_y, 0, -end_y, origin_pen)
 
     def _update_position_marker(self) -> None:
+        self.horizontal_ruler.set_marker_value(self.current_position[0] if self.connected else None)
+        self.vertical_ruler.set_marker_value(self.current_position[1] if self.connected else None)
         if self.position_marker is not None and self.position_marker.scene() is self.preview_scene:
             self.preview_scene.removeItem(self.position_marker)
         width = max(0.8, self.preview_scene.sceneRect().width() / 150)
@@ -1260,6 +1460,25 @@ class LaserControllerWindow(QMainWindow):
             QColor("#6ce5a5"),
         )
         self.position_marker.setZValue(10)
+        self._update_position_guides()
+
+    def _update_position_guides(self) -> None:
+        for item in self._guide_items:
+            if item.scene() is self.preview_scene:
+                self.preview_scene.removeItem(item)
+        self._guide_items = []
+        if not self.connected:
+            return
+        visible = self.preview_view.mapToScene(self.preview_view.viewport().rect()).boundingRect()
+        x, y, _ = self.current_position
+        pen = QPen(QColor("#ff3b30"), 0)
+        pen.setStyle(Qt.PenStyle.DashLine)
+        self._guide_items = [
+            self.preview_scene.addLine(x, -y, x, visible.top(), pen),
+            self.preview_scene.addLine(visible.left(), -y, x, -y, pen),
+        ]
+        for item in self._guide_items:
+            item.setZValue(9)
 
     def fit_preview(self) -> None:
         if not self.preview_scene.sceneRect().isEmpty():
@@ -1378,6 +1597,8 @@ class LaserControllerWindow(QMainWindow):
         duration = self._format_duration(self.streamer.elapsed)
         self.job_detail_label.setText(f"Completed in {duration}")
         self._log("JOB", f"Completed in {duration}", "#74dfaa")
+        if self._auto_sleep and self.connected:
+            self.send_command("$SLP")
         self._update_controls()
         QMessageBox.information(self, "Job complete", f"All G-code commands were acknowledged in {duration}.")
 

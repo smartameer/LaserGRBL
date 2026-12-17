@@ -155,6 +155,8 @@ class RulerWidget(QWidget):
         self.view = view
         self.orientation = orientation
         self.horizontal = orientation == Qt.Orientation.Horizontal
+        self.marker_value: float | None = None
+        self.span: tuple[float, float, str] | None = None
         if self.horizontal:
             self.setFixedHeight(self.THICKNESS)
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -162,6 +164,14 @@ class RulerWidget(QWidget):
             self.setFixedWidth(self.THICKNESS + 4)
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         view.viewChanged.connect(self.update)
+
+    def set_marker_value(self, value: float | None) -> None:
+        self.marker_value = value
+        self.update()
+
+    def set_span(self, start: float | None, end: float | None = None, text: str = "") -> None:
+        self.span = None if start is None or end is None else (start, end, text)
+        self.update()
 
     @staticmethod
     def _pick_step(pixels_per_mm: float, minimum_pixels: float = 64.0) -> tuple[float, int]:
@@ -237,6 +247,49 @@ class RulerWidget(QWidget):
                     painter.rotate(-90)
                     painter.drawText(0, 0, 60, self.width() - 4, Qt.AlignmentFlag.AlignTop, text)
                     painter.restore()
+
+        if self.marker_value is not None:
+            red = QColor("#ff3b30")
+            text = f"{self.marker_value:.3f}"
+            painter.setBrush(red)
+            painter.setPen(QPen(red, 1))
+            if self.horizontal:
+                position = self.view.mapFromScene(QPointF(self.marker_value, 0)).x()
+                painter.drawEllipse(QPointF(position, length / 2), 4, 4)
+                painter.drawText(position + 7, 0, 80, self.height(), Qt.AlignmentFlag.AlignVCenter, text)
+            else:
+                position = self.view.mapFromScene(QPointF(0, -self.marker_value)).y()
+                painter.drawEllipse(QPointF(length / 2, position), 4, 4)
+                painter.save()
+                painter.translate(1, position + 7)
+                painter.rotate(-90)
+                painter.drawText(0, 0, 80, self.width() - 4, Qt.AlignmentFlag.AlignTop, text)
+                painter.restore()
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+
+        if self.span is not None:
+            start, end, text = self.span
+            if self.horizontal:
+                first = self.view.mapFromScene(QPointF(start, 0)).x()
+                last = self.view.mapFromScene(QPointF(end, 0)).x()
+            else:
+                first = self.view.mapFromScene(QPointF(0, -start)).y()
+                last = self.view.mapFromScene(QPointF(0, -end)).y()
+            middle = (first + last) / 2
+            label_length = painter.fontMetrics().horizontalAdvance(text) + 8
+            painter.setPen(QPen(QColor("#ff3b30"), 1))
+            if self.horizontal:
+                rect = QRectF(middle - label_length / 2, 0, label_length, self.height())
+                painter.fillRect(rect, background)
+                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+            else:
+                painter.save()
+                painter.translate(0, middle)
+                painter.rotate(-90)
+                rect = QRectF(-label_length / 2, 0, label_length, self.width())
+                painter.fillRect(rect, background)
+                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+                painter.restore()
 
         painter.setPen(QPen(palette.color(QPalette.ColorRole.Mid), 1))
         if self.horizontal:
@@ -386,7 +439,7 @@ class JoystickPad(QWidget):
         if region != self._hover:
             self._hover = region
             if region == "home":
-                self.setToolTip("Home ($H)")
+                self.setToolTip("Return to X0 Y0")
             elif region:
                 self.setToolTip(self._SECTORS[region][2])
             else:
