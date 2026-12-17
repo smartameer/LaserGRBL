@@ -60,7 +60,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import __version__
-from .gcode import RasterSettings, image_to_gcode, parse_motion_segments
+from .gcode import RasterSettings, image_to_gcode, outline_to_gcode, parse_motion_segments
 from .grbl import GCodeStreamer, GrblLineBuffer, GrblStatus, StreamState, parse_status_report
 from .widgets import (
     BottomPanel,
@@ -247,8 +247,8 @@ class LaserControllerWindow(QMainWindow):
         layout.setSpacing(18)
 
         layout.addWidget(self._build_motion_card())
-        layout.addWidget(self._build_laser_card())
         layout.addWidget(self._build_artwork_card())
+        layout.addWidget(self._build_laser_card())
         layout.addWidget(self._build_job_card())
         layout.addStretch()
         scroll.setWidget(panel)
@@ -335,6 +335,11 @@ class LaserControllerWindow(QMainWindow):
         self.feed_rate.setValue(1_000)
         self.feed_rate.setSuffix(" mm/min")
         feed_row.addWidget(self.feed_rate, 1)
+        feed_row.addWidget(QLabel("Passes"))
+        self.passes_input = IntStepperBox()
+        self.passes_input.setRange(1, 50)
+        self.passes_input.setValue(1)
+        feed_row.addWidget(self.passes_input)
         layout.addLayout(feed_row)
 
         air_row = QHBoxLayout()
@@ -385,6 +390,15 @@ class LaserControllerWindow(QMainWindow):
 
         self.selected_file_label = QLabel("No artwork selected")
         layout.addWidget(self.selected_file_label)
+
+        mode_row = QHBoxLayout()
+        mode_row.addWidget(QLabel("Mode"))
+        self.operation_mode = PopupField()
+        self.operation_mode.addItem("Etch", "etch")
+        self.operation_mode.addItem("Cut", "cut")
+        self.operation_mode.setToolTip("Etch engraves the artwork. Cut mode is not designed yet.")
+        mode_row.addWidget(self.operation_mode, 1)
+        layout.addLayout(mode_row)
 
         settings = QGridLayout()
         self.width_input = FloatStepperBox()
@@ -1314,10 +1328,14 @@ class LaserControllerWindow(QMainWindow):
             maximum_power=self.power_slider.value(),
             feed_rate=self.feed_rate.value(),
             air_assist=self._air_command() if self.air_toggle.isChecked() else None,
+            passes=self.passes_input.value(),
         )
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            commands = image_to_gcode(self._generation_source(), settings)
+            if self.operation_mode.currentData() == "cut":
+                commands = outline_to_gcode(self._generation_source(), settings)
+            else:
+                commands = image_to_gcode(self._generation_source(), settings)
         except (OSError, ValueError) as error:
             QMessageBox.critical(self, "G-code generation failed", str(error))
             return
