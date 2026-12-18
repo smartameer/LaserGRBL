@@ -9,7 +9,7 @@ description = "A modern GRBL controller for laser engravers and CNC machines on 
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
-authors = [{ name = "Alex Kypraiou" }, { name = "Ameer"}]
+authors = [{ name = "smartameer" }]
 keywords = ["grbl", "laser", "engraving", "cnc", "macos", "gcode"]
 classifiers = [
     "Development Status :: Alpha",
@@ -38,7 +38,7 @@ build = [
 ]
 
 [project.gui-scripts]
-etchmac-macos = "etchmac_macos.__main__:main"
+etchmac-macos = "etchmac.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/smartameer/EtchMac"
