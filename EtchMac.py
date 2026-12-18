@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from lasergrbl_macos.__main__ import main  # noqa: E402
+from etchmac_macos.__main__ import main  # noqa: E402
 
 
 if __name__ == "__main__":

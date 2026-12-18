@@ -90,7 +90,7 @@ def generate_social_preview() -> None:
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((62, 54, 170, 162), radius=26, fill="#1c2632", outline="#46576b", width=3)
     add_machine_path(draw, (82, 82), 0.74)
-    draw.text((62, 210), "LaserGRBL", font=font(72, bold=True), fill="#ffffff")
+    draw.text((62, 210), "EtchMac", font=font(72, bold=True), fill="#ffffff")
     draw.text((62, 292), "for macOS", font=font(56, bold=True), fill="#ff7a3d")
     draw.text((65, 375), "Control. Preview. Engrave.", font=font(27), fill="#b9c5d3")
 
@@ -115,7 +115,7 @@ def generate_social_preview() -> None:
     add_machine_path(draw, (842, 286), 2.45)
     draw.rounded_rectangle((792, 485, 1_172, 519), radius=16, fill="#251d19")
     draw.rounded_rectangle((792, 485, 1_079, 519), radius=16, fill="#e56b2f")
-    draw.text((65, 564), "github.com/alexkypraiou/LaserGRBL-MacOS-Controller", font=font(18), fill="#7f8d9d")
+    draw.text((65, 564), "github.com/alexkypraiou/EtchMac-MacOS-Controller", font=font(18), fill="#7f8d9d")
     image.convert("RGB").save(ASSETS / "social-preview.png", optimize=True, quality=95)
 
 

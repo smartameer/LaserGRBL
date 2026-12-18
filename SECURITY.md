@@ -10,7 +10,7 @@ Do not open a public issue for a vulnerability that could expose users, damage e
 
 Use GitHub's private vulnerability reporting page:
 
-https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/security/advisories/new
+https://github.com/alexkypraiou/EtchMac-MacOS-Controller/security/advisories/new
 
 Include:
 

@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
-from lasergrbl_macos.app import LaserControllerWindow  # noqa: E402
+from etchmac_macos.app import LaserControllerWindow  # noqa: E402
 
 
 def main() -> None:

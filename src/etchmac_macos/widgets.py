@@ -22,6 +22,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from .appearance import field_colours, is_dark
+
 # (step in mm, number of minor subdivisions) candidates, smallest first.
 _RULER_STEPS: list[tuple[float, int]] = [
     (mantissa * 10.0**exponent, subdivisions)
@@ -190,7 +192,7 @@ class RulerWidget(QWidget):
         painter = QPainter(self)
         palette = self.palette()
         background = palette.color(QPalette.ColorRole.Window)
-        tick_color = QColor("#ffffff") if background.lightness() < 128 else QColor("#1d1d1f")
+        tick_color = QColor("#ffffff") if is_dark(palette) else QColor("#1d1d1f")
         text_color = palette.color(QPalette.ColorRole.PlaceholderText)
         origin_color = palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Highlight)
         painter.fillRect(self.rect(), background)
@@ -501,8 +503,7 @@ class _StepperMixin:
         super().paintEvent(event)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        dark = self.palette().color(QPalette.ColorRole.Window).lightness() < 128
-        colour = QColor("#98989d" if dark else "#6e6e73")
+        colour = QColor("#98989d" if is_dark(self.palette()) else "#6e6e73")
         if not self.isEnabled():
             colour.setAlphaF(0.4)
         painter.setPen(QPen(colour, 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
@@ -548,11 +549,12 @@ class PopupField(QComboBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         palette = self.palette()
         group = QPalette.ColorGroup.Active if self.isEnabled() else QPalette.ColorGroup.Disabled
-        dark = palette.color(QPalette.ColorRole.Window).lightness() < 128
+        dark = is_dark(palette)
+        background, border = field_colours(palette)
 
         frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.setPen(QPen(QColor("#5a5a5e" if dark else "#c7c7cc"), 1))
-        painter.setBrush(QColor("#1c1c1e" if dark else "#ffffff"))
+        painter.setPen(QPen(QColor(border), 1))
+        painter.setBrush(QColor(background))
         painter.drawRoundedRect(frame, 7, 7)
 
         text_rect = QRectF(frame.left() + 10, frame.top(), frame.width() - 10 - 36, frame.height())
@@ -595,7 +597,7 @@ class _IconButton(QToolButton):
 def _card_colours(palette: QPalette) -> tuple[QColor, QColor, QColor]:
     """Body fill, header fill and divider colour for a card drawn from the system palette."""
     window = palette.color(QPalette.ColorRole.Window)
-    dark = window.lightness() < 128
+    dark = is_dark(palette)
     fill = window.lighter(128) if dark else window.darker(104)
     header_fill = window.lighter(140) if dark else window.darker(109)
     border = palette.color(QPalette.ColorRole.Mid)

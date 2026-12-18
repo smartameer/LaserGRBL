@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve LaserGRBL for macOS. Contributions should keep the application understandable, testable without hardware, and conservative around machine safety.
+Thank you for helping improve EtchMac for macOS. Contributions should keep the application understandable, testable without hardware, and conservative around machine safety.
 
 ## Before starting
 
@@ -12,8 +12,8 @@ Thank you for helping improve LaserGRBL for macOS. Contributions should keep the
 ## Development setup
 
 ```bash
-git clone https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller.git
-cd LaserGRBL-MacOS-Controller
+git clone https://github.com/alexkypraiou/EtchMac-MacOS-Controller.git
+cd EtchMac-MacOS-Controller
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -24,7 +24,7 @@ python -m pip install -e ".[dev]"
 Run the application without hardware:
 
 ```bash
-lasergrbl-macos --demo
+etchmac-macos --demo
 ```
 
 ## Quality checks
@@ -42,9 +42,9 @@ Use `ruff format .` to apply the project's Python formatting.
 
 ## Code organization
 
-- Keep protocol parsing and stream state in `src/lasergrbl_macos/grbl.py`.
-- Keep hardware-independent G-code generation and preview parsing in `src/lasergrbl_macos/gcode.py`.
-- Keep PyQt widgets, serial I/O, and user interactions in `src/lasergrbl_macos/app.py`.
+- Keep protocol parsing and stream state in `src/etchmac_macos/grbl.py`.
+- Keep hardware-independent G-code generation and preview parsing in `src/etchmac_macos/gcode.py`.
+- Keep PyQt widgets, serial I/O, and user interactions in `src/etchmac_macos/app.py`.
 - Add tests for protocol, parser, or generator behavior that does not require physical hardware.
 - Prefer small, explicit state transitions over timers or implicit serial behavior.
 

@@ -14,7 +14,7 @@ Connect, jog, preview, generate raster G-code, and stream laser jobs from a focu
 
 ### Full description
 
-LaserGRBL for macOS is an independent open-source desktop controller for GRBL-compatible laser engravers and CNC machines. It combines serial connection, machine status, jogging, work-zero setup, G-code editing, raster image conversion, path preview, and acknowledgement-driven job streaming in one focused interface. A built-in demo controller lets makers evaluate the complete workflow without connecting hardware.
+EtchMac for macOS is an independent open-source desktop controller for GRBL-compatible laser engravers and CNC machines. It combines serial connection, machine status, jogging, work-zero setup, G-code editing, raster image conversion, path preview, and acknowledgement-driven job streaming in one focused interface. A built-in demo controller lets makers evaluate the complete workflow without connecting hardware.
 
 ### Core message
 
@@ -35,13 +35,13 @@ A modern GRBL controller for laser engravers and CNC machines on macOS—safe st
 After enabling GitHub Pages with **GitHub Actions** as the source, run the `GitHub Pages` workflow and use:
 
 ```text
-https://alexkypraiou.github.io/LaserGRBL-MacOS-Controller/
+https://alexkypraiou.github.io/EtchMac-MacOS-Controller/
 ```
 
 Until the landing page is deployed, use:
 
 ```text
-https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/releases/latest
+https://github.com/alexkypraiou/EtchMac-MacOS-Controller/releases/latest
 ```
 
 ### Suggested topics
@@ -83,15 +83,15 @@ Secondary audiences:
 ### X / Twitter
 
 ```text
-I rebuilt LaserGRBL for macOS as a focused open-source GRBL workspace: serial connection, jogging, raster image-to-G-code, path preview, and acknowledgement-based job streaming—plus a demo mode with no hardware required.
+I rebuilt EtchMac for macOS as a focused open-source GRBL workspace: serial connection, jogging, raster image-to-G-code, path preview, and acknowledgement-based job streaming—plus a demo mode with no hardware required.
 
-GitHub: https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller
+GitHub: https://github.com/alexkypraiou/EtchMac-MacOS-Controller
 ```
 
 ### LinkedIn
 
 ```text
-I am releasing a major rebuild of LaserGRBL for macOS, an open-source desktop controller for GRBL-compatible laser engravers and CNC machines.
+I am releasing a major rebuild of EtchMac for macOS, an open-source desktop controller for GRBL-compatible laser engravers and CNC machines.
 
 The new version includes:
 • A modern macOS-focused PyQt interface
@@ -105,7 +105,7 @@ The new version includes:
 
 The project is in alpha and I am looking for careful feedback from macOS makers using different GRBL controllers, USB interfaces, Intel Macs, and Apple silicon Macs.
 
-Repository: https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller
+Repository: https://github.com/alexkypraiou/EtchMac-MacOS-Controller
 ```
 
 ### Reddit / maker forum
@@ -121,13 +121,13 @@ Suggested post:
 ```text
 macOS makers often end up switching to Windows or using a generic serial console for GRBL laser projects, so I rebuilt my open-source controller around a more reliable workflow.
 
-LaserGRBL for macOS now supports serial discovery, GRBL status and work coordinates, X/Y/Z jogging, homing and unlock, raster image-to-G-code generation, G-code editing, path preview, and one-line-at-a-time streaming that waits for each GRBL acknowledgement.
+EtchMac for macOS now supports serial discovery, GRBL status and work coordinates, X/Y/Z jogging, homing and unlock, raster image-to-G-code generation, G-code editing, path preview, and one-line-at-a-time streaming that waits for each GRBL acknowledgement.
 
 There is also a --demo mode, so the full interface can be explored without connecting a machine.
 
 The project is still alpha. I would especially value reports that include the controller board, GRBL version, USB chip, Mac model, and macOS version. Please follow proper laser safety procedures and start with the laser disconnected or at minimum power.
 
-GitHub: https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller
+GitHub: https://github.com/alexkypraiou/EtchMac-MacOS-Controller
 ```
 
 ### Hacker News / Show HN
@@ -139,12 +139,12 @@ Show HN: An open-source GRBL laser and CNC controller for macOS
 ### Release announcement
 
 ```text
-LaserGRBL for macOS v0.2.0 is available.
+EtchMac for macOS v0.2.0 is available.
 
 This release replaces the original prototype with a modular, tested application and introduces acknowledgement-driven streaming, a no-hardware demo controller, safer job controls, a new toolpath preview, optimized raster G-code generation, and automated macOS app builds.
 
 Read the release notes and download the macOS bundle:
-https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/releases/tag/v0.2.0
+https://github.com/alexkypraiou/EtchMac-MacOS-Controller/releases/tag/v0.2.0
 ```
 
 ## Community launch sequence

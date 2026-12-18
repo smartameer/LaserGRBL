@@ -1,6 +1,6 @@
 # Laser Safety Guide
 
-LaserGRBL for macOS controls equipment capable of causing permanent eye injury, severe burns, fire, and exposure to hazardous fumes. Software cannot make an unsafe machine safe. The operator is responsible for the machine, workspace, material, firmware configuration, and all required protective systems.
+EtchMac for macOS controls equipment capable of causing permanent eye injury, severe burns, fire, and exposure to hazardous fumes. Software cannot make an unsafe machine safe. The operator is responsible for the machine, workspace, material, firmware configuration, and all required protective systems.
 
 ## Minimum safety controls
 

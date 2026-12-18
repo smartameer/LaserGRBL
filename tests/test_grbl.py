@@ -1,4 +1,4 @@
-from lasergrbl_macos.grbl import (
+from etchmac_macos.grbl import (
     GCodeLine,
     GCodeStreamer,
     GrblLineBuffer,

@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 
-from lasergrbl_macos.gcode import RasterSettings, image_to_gcode, parse_motion_segments
+from etchmac_macos.gcode import RasterSettings, image_to_gcode, parse_motion_segments
 
 
 def test_parses_absolute_and_relative_motion() -> None:

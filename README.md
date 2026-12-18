@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="assets/social-preview.png" alt="LaserGRBL for macOS — Control, preview, engrave" width="100%">
+  <img src="assets/social-preview.png" alt="EtchMac for macOS — Control, preview, engrave" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/actions/workflows/security.yml"><img alt="Security" src="https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/actions/workflows/security.yml/badge.svg"></a>
-  <a href="https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/releases"><img alt="Release" src="https://img.shields.io/github/v/release/alexkypraiou/LaserGRBL-MacOS-Controller?display_name=tag&sort=semver"></a>
+  <a href="https://github.com/alexkypraiou/EtchMac-MacOS-Controller/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alexkypraiou/EtchMac-MacOS-Controller/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/alexkypraiou/EtchMac-MacOS-Controller/actions/workflows/security.yml"><img alt="Security" src="https://github.com/alexkypraiou/EtchMac-MacOS-Controller/actions/workflows/security.yml/badge.svg"></a>
+  <a href="https://github.com/alexkypraiou/EtchMac-MacOS-Controller/releases"><img alt="Release" src="https://img.shields.io/github/v/release/alexkypraiou/EtchMac-MacOS-Controller?display_name=tag&sort=semver"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-6ce5a5"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-4c8fbd">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-e56b2f">
 </p>
 
-<h1 align="center">LaserGRBL for macOS</h1>
+<h1 align="center">EtchMac for macOS</h1>
 
 <p align="center">
   A modern, open-source desktop controller for GRBL-compatible laser engravers and CNC machines.<br>
@@ -23,7 +23,7 @@
 
 ## Why this project
 
-Excellent GRBL tools exist, but many macOS makers still rely on Windows-only software or generic serial consoles. LaserGRBL for macOS provides a focused native desktop workflow without hiding the machine state or the G-code being sent.
+Excellent GRBL tools exist, but many macOS makers still rely on Windows-only software or generic serial consoles. EtchMac for macOS provides a focused native desktop workflow without hiding the machine state or the G-code being sent.
 
 The project is designed around three principles:
 
@@ -48,7 +48,7 @@ The project is designed around three principles:
 ## Interface
 
 <p align="center">
-  <img src="assets/app-screenshot.png" alt="LaserGRBL for macOS application interface in demo mode" width="100%">
+  <img src="assets/app-screenshot.png" alt="EtchMac for macOS application interface in demo mode" width="100%">
 </p>
 
 The screenshot is captured from the built-in demo controller. No machine is required to explore the workspace.
@@ -57,7 +57,7 @@ The screenshot is captured from the built-in demo controller. No machine is requ
 
 ### Download a macOS app
 
-Tagged versions are built automatically by GitHub Actions. Download `LaserGRBL-for-macOS.zip` from the [latest release](https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/releases/latest), extract it, and move the app to `Applications`.
+Tagged versions are built automatically by GitHub Actions. Download `EtchMac-for-macOS.zip` from the [latest release](https://github.com/alexkypraiou/EtchMac-MacOS-Controller/releases/latest), extract it, and move the app to `Applications`.
 
 Current builds are ad-hoc signed, not notarized. If macOS blocks the first launch, Control-click the app, choose **Open**, and confirm that you want to run it.
 
@@ -70,27 +70,27 @@ Requirements:
 - A GRBL 1.1-compatible controller for hardware operation
 
 ```bash
-git clone https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller.git
-cd LaserGRBL-MacOS-Controller
+git clone https://github.com/alexkypraiou/EtchMac-MacOS-Controller.git
+cd EtchMac-MacOS-Controller
 
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 
-lasergrbl-macos
+etchmac-macos
 ```
 
 The compatibility launcher also works after installation:
 
 ```bash
-python LaserGRBLMacOS.py
+python EtchMacMacOS.py
 ```
 
 ### Explore without hardware
 
 ```bash
-lasergrbl-macos --demo
+etchmac-macos --demo
 ```
 
 Demo mode provides a simulated GRBL connection, movement updates, acknowledgements, and a sample calibration frame. It never opens a serial port.
@@ -129,7 +129,7 @@ Arc interpolation (`G2`/`G3`), canned cycles, and controller-specific macros are
 ## Project structure
 
 ```text
-src/lasergrbl_macos/
+src/etchmac_macos/
 ├── app.py          # PyQt6 interface, serial connection, and job orchestration
 ├── gcode.py        # Raster generation and motion-path parsing
 ├── grbl.py         # Status parser, line framing, and safe stream state machine
@@ -156,7 +156,7 @@ pytest
 Run the interface against the simulator while developing:
 
 ```bash
-lasergrbl-macos --demo
+etchmac-macos --demo
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and [ROADMAP.md](ROADMAP.md) for planned milestones.
@@ -169,23 +169,23 @@ On macOS, install the build tools and run:
 python -m pip install -e ".[build]"
 python scripts/generate_assets.py
 bash scripts/create_icns.sh
-pyinstaller --noconfirm packaging/LaserGRBL-MacOS.spec
+pyinstaller --noconfirm packaging/EtchMac-MacOS.spec
 ```
 
-The resulting bundle is written to `dist/LaserGRBL for macOS.app`. Release builds are automated by `.github/workflows/release.yml` when a `v*` tag is pushed.
+The resulting bundle is written to `dist/EtchMac for macOS.app`. Release builds are automated by `.github/workflows/release.yml` when a `v*` tag is pushed.
 
 ## Contributing
 
 Issues and pull requests are welcome. Useful contributions include additional controller testing, arc previews, vector import, localization groundwork, packaging improvements, and documentation for real machine configurations.
 
 - Review the [contribution guide](CONTRIBUTING.md).
-- Search existing [issues](https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/issues) before opening a new one.
+- Search existing [issues](https://github.com/alexkypraiou/EtchMac-MacOS-Controller/issues) before opening a new one.
 - Use demo mode when a change does not require physical hardware.
 - Never test laser behavior without appropriate safety systems.
 
 ## Status and scope
 
-This project is in **alpha**. It should be tested carefully with your specific controller, firmware, wiring, and machine limits before production use. It is an independent community project and is not affiliated with or endorsed by the original Windows LaserGRBL project.
+This project is in **alpha**. It should be tested carefully with your specific controller, firmware, wiring, and machine limits before production use. It is an independent community project and is not affiliated with or endorsed by the original Windows EtchMac project.
 
 ## License
 
@@ -194,5 +194,5 @@ Released under the [MIT License](LICENSE).
 ## Acknowledgements
 
 - [GRBL](https://github.com/gnea/grbl) for the open machine-control firmware and protocol.
-- [LaserGRBL](https://github.com/arkypita/LaserGRBL) for demonstrating how accessible laser control software can support the maker community.
+- [EtchMac](https://github.com/arkypita/EtchMac) for demonstrating how accessible laser control software can support the maker community.
 - The open-source PyQt and Pillow communities.

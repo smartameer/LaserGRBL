@@ -24,21 +24,21 @@ jobs:
           python scripts/generate_assets.py
           bash scripts/create_icns.sh
       - name: Build application bundle
-        run: pyinstaller --noconfirm packaging/LaserGRBL-MacOS.spec
+        run: pyinstaller --noconfirm packaging/EtchMac-MacOS.spec
       - name: Apply ad-hoc signature
-        run: codesign --force --deep --sign - "dist/LaserGRBL for macOS.app"
+        run: codesign --force --deep --sign - "dist/EtchMac for macOS.app"
       - name: Package bundle
         run: |
-          ditto -c -k --sequesterRsrc --keepParent "dist/LaserGRBL for macOS.app" "dist/LaserGRBL-for-macOS.zip"
-          shasum -a 256 "dist/LaserGRBL-for-macOS.zip" > "dist/LaserGRBL-for-macOS.zip.sha256"
+          ditto -c -k --sequesterRsrc --keepParent "dist/EtchMac for macOS.app" "dist/EtchMac-for-macOS.zip"
+          shasum -a 256 "dist/EtchMac-for-macOS.zip" > "dist/EtchMac-for-macOS.zip.sha256"
       - uses: actions/upload-artifact@v7
         with:
-          name: LaserGRBL-for-macOS
+          name: EtchMac-for-macOS
           path: |
-            dist/LaserGRBL-for-macOS.zip
-            dist/LaserGRBL-for-macOS.zip.sha256
+            dist/EtchMac-for-macOS.zip
+            dist/EtchMac-for-macOS.zip.sha256
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/LaserGRBL-for-macOS.zip dist/LaserGRBL-for-macOS.zip.sha256 --generate-notes --verify-tag
+        run: gh release create "${GITHUB_REF_NAME}" dist/EtchMac-for-macOS.zip dist/EtchMac-for-macOS.zip.sha256 --generate-notes --verify-tag

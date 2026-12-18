@@ -22,7 +22,7 @@ executable = EXE(
     analysis.scripts,
     [],
     exclude_binaries=True,
-    name="LaserGRBL for macOS",
+    name="EtchMac",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -42,17 +42,17 @@ collection = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="LaserGRBL for macOS",
+    name="EtchMac",
 )
 
 application = BUNDLE(
     collection,
-    name="LaserGRBL for macOS.app",
-    icon=str(project_root / "build" / "LaserGRBL.icns"),
-    bundle_identifier="io.github.alexkypraiou.lasergrbl-macos",
+    name="EtchMac.app",
+    icon=str(project_root / "build" / "EtchMac.icns"),
+    bundle_identifier="io.github.alexkypraiou.etchmac-macos",
     version="0.2.0",
     info_plist={
-        "CFBundleDisplayName": "LaserGRBL for macOS",
+        "CFBundleDisplayName": "EtchMac",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "MIT License",
     },

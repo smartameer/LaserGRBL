@@ -6,7 +6,7 @@
 - [ ] Run `ruff check .`.
 - [ ] Run `pytest`.
 - [ ] Run `python -m compileall -q src`.
-- [ ] Launch `lasergrbl-macos --demo` and complete a simulated job.
+- [ ] Launch `etchmac-macos --demo` and complete a simulated job.
 - [ ] Verify connection, status, jog, pause, resume, and abort against supported hardware.
 - [ ] Generate G-code from a small grayscale image and review the path.
 - [ ] Open and save a G-code file.
@@ -17,7 +17,7 @@
 - [ ] Review the safety warning and `docs/SAFETY.md`.
 - [ ] Confirm that user-visible behavior matches the README.
 - [ ] Update `CHANGELOG.md` and `ROADMAP.md`.
-- [ ] Confirm the version in `pyproject.toml`, `src/lasergrbl_macos/__init__.py`, and the PyInstaller spec.
+- [ ] Confirm the version in `pyproject.toml`, `src/etchmac_macos/__init__.py`, and the PyInstaller spec.
 - [ ] Regenerate the interface screenshot if the layout changed.
 
 ## GitHub release

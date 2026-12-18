@@ -3,16 +3,16 @@ requires = ["setuptools>=75", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lasergrbl-macos-controller"
+name = "etchmac"
 version = "0.2.0"
 description = "A modern GRBL controller for laser engravers and CNC machines on macOS."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
-authors = [{ name = "Alex Kypraiou" }]
+authors = [{ name = "Alex Kypraiou" }, { name = "Ameer"}]
 keywords = ["grbl", "laser", "engraving", "cnc", "macos", "gcode"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: Alpha",
     "Environment :: MacOS X",
     "Intended Audience :: Manufacturing",
     "License :: OSI Approved :: MIT License",
@@ -38,12 +38,12 @@ build = [
 ]
 
 [project.gui-scripts]
-lasergrbl-macos = "lasergrbl_macos.__main__:main"
+etchmac-macos = "etchmac_macos.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller"
-Issues = "https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller/issues"
-Source = "https://github.com/alexkypraiou/LaserGRBL-MacOS-Controller"
+Homepage = "https://github.com/smartameer/EtchMac"
+Issues = "https://github.com/smartameer/EtchMac/issues"
+Source = "https://github.com/smartameer/EtchMac"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -64,5 +64,5 @@ select = ["E", "F", "I", "UP"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"LaserGRBLMacOS.py" = ["E402", "I001"]
+"EtchMac.py" = ["E402", "I001"]
 "scripts/capture_demo.py" = ["E402", "I001"]
