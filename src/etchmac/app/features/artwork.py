@@ -22,7 +22,7 @@ class ArtworkMixin:
             self.gcode_editor.clear()
         self.image_path = Path(filename)
         self.crop_fraction = None
-        self._exit_crop_mode()
+        self._exit_selection_mode()
         pixmap = QPixmap(filename)
         self.artwork_pixmap = None if pixmap.isNull() else pixmap
         self.aspect_ratio = pixmap.width() / pixmap.height() if self.artwork_pixmap else None
@@ -62,31 +62,49 @@ class ArtworkMixin:
             # Snap back to the image's real proportions, keeping the current width.
             self._apply_aspect_from_width()
             self.preview_timer.start()
+        if self._selection_mode == "resize":
+            self.preview_view.set_keep_aspect(locked)
+            box = self._resize_box()
+            self.preview_view.set_selection(box)
+            self._on_selection_changed(box)
 
-    def toggle_crop(self) -> None:
-        if not self._crop_selecting:
-            self._crop_selecting = True
+    def toggle_selection(self, mode: str) -> None:
+        if self._selection_mode != mode:
+            self._enter_selection_mode(mode)
+            return
+        if mode == "crop" and self._selection_rect is not None:
+            self._apply_crop_selection()
+            return
+        self._exit_selection_mode()
+
+    def _enter_selection_mode(self, mode: str) -> None:
+        self._selection_mode = mode
+        self._selection_rect = None
+        if mode == "resize":
+            box = self._resize_box()
+            self.preview_view.set_selecting(True, resize_only=True)
+            self.preview_view.set_keep_aspect(self.aspect_lock.isChecked())
+            self.preview_view.set_selection(box)
+            self._on_selection_changed(box)
+        else:
             self.preview_view.set_selecting(True)
-            self._update_crop_button()
-            self.fit_preview()
-            return
-        if self._selection_rect is None:
-            self._exit_crop_mode()
-            return
-        self._apply_crop_selection()
+        self._update_selection_buttons()
+        self.fit_preview()
 
-    def _exit_crop_mode(self) -> None:
-        self._crop_selecting = False
+    def _exit_selection_mode(self) -> None:
+        self._selection_mode = None
         self._selection_rect = None
         self.preview_view.set_selecting(False)
-        self._update_crop_button()
+        self._update_selection_buttons()
 
-    def _update_crop_button(self) -> None:
-        self.crop_button.setDefault(self._crop_selecting and self._selection_rect is not None)
+    def _update_selection_buttons(self) -> None:
+        has_rect = self._selection_rect is not None
+        self.crop_button.setDefault(self._selection_mode == "crop" and has_rect)
+        self.resize_button.setDefault(self._selection_mode == "resize" and has_rect)
 
     def _apply_crop_selection(self) -> None:
         rect = self._selection_rect
-        self._exit_crop_mode()
+        self._exit_selection_mode()
         width_mm = self.width_input.value()
         height_mm = self.height_input.value()
         if rect is None or width_mm <= 0 or height_mm <= 0:
@@ -114,6 +132,24 @@ class ArtworkMixin:
         self.render_preview()
         self._update_controls()
 
+    def _resize_box(self) -> QRectF:
+        return QRectF(0.0, -self.height_input.value(), self.width_input.value(), self.height_input.value())
+
+    def _on_selection_finished(self) -> None:
+        if self._selection_mode != "resize" or self._selection_rect is None:
+            return
+        rect = self._selection_rect
+        if rect.width() >= 0.1 and rect.height() >= 0.1:
+            self._set_silently(self.width_input, rect.width())
+            self._set_silently(self.height_input, rect.height())
+            self.aspect_ratio = self.width_input.value() / max(self.height_input.value(), 1e-6)
+        # Re-anchor the box to the artwork's bottom-left origin at its new size.
+        box = QRectF(0.0, -self.height_input.value(), self.width_input.value(), self.height_input.value())
+        self.preview_view.set_selection(box)
+        self._on_selection_changed(box)
+        self._update_controls()
+        self.generate_gcode()
+
     def _on_selection_changed(self, rect: QRectF) -> None:
         self._selection_rect = rect
         if self._selection_item is None:
@@ -126,7 +162,7 @@ class ArtworkMixin:
             self._selection_item.setZValue(20)
         else:
             self._selection_item.setRect(rect)
-        self._update_crop_button()
+        self._update_selection_buttons()
 
     def _displayed_artwork(self) -> QPixmap | None:
         if self.artwork_pixmap is None or self.crop_fraction is None:

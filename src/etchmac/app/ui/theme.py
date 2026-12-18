@@ -35,6 +35,7 @@ class ThemeMixin:
         self.refresh_button.setIcon(self._symbol_icon("refresh", text_colour))
         self.fit_button.setIcon(self._symbol_icon("fit", text_colour))
         self.crop_button.setIcon(self._symbol_icon("crop", text_colour))
+        self.resize_button.setIcon(self._symbol_icon("resize", text_colour))
         self.emergency_button.setIcon(self._symbol_icon("stop", self._system_tint("red", self.palette())))
         self.unlock_button.setIcon(self._lock_icon(True, text_colour))
         self.aspect_lock.setIcon(self._lock_icon(self.aspect_lock.isChecked(), self._icon_colour(accent=self.aspect_lock.isChecked())))
@@ -116,6 +117,15 @@ class ThemeMixin:
             marks.lineTo(11, 5)
             marks.lineTo(11, 15)
             painter.drawPath(marks)
+        elif name == "resize":
+            painter.drawRect(QRectF(2.0, 2.0, 9.0, 9.0))
+            arrow = QPainterPath()
+            arrow.moveTo(8.0, 8.0)
+            arrow.lineTo(14.5, 14.5)
+            arrow.moveTo(10.0, 14.5)
+            arrow.lineTo(14.5, 14.5)
+            arrow.lineTo(14.5, 10.0)
+            painter.drawPath(arrow)
         elif name == "trash":
             bin_path = QPainterPath()
             bin_path.moveTo(4.5, 4.5)

@@ -43,7 +43,7 @@ class PreviewMixin:
         self._draw_grid(minimum_x, maximum_x, minimum_y, maximum_y)
         if artwork is not None:
             self._draw_artwork(artwork, artwork_width, artwork_height)
-            if self._crop_selecting and self._selection_rect is not None:
+            if self._selection_mode is not None and self._selection_rect is not None:
                 self._on_selection_changed(self._selection_rect)
 
         limit = 20_000

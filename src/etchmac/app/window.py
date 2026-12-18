@@ -34,7 +34,7 @@ class LaserControllerWindow(LayoutMixin, CardsMixin, ThemeMixin, DialogsMixin, M
         self.aspect_ratio: float | None = None  # image width / height
         self._frame_queue: list[str] = []  # frame moves waiting for GRBL 'ok'
         self.crop_fraction: tuple[float, float, float, float] | None = None  # x0, y0, x1, y1 of the original image
-        self._crop_selecting = False
+        self._selection_mode: str | None = None  # "crop" or "resize"
         self._selection_rect: QRectF | None = None
         self._selection_item = None
         self.bottom_collapsed = False
@@ -102,6 +102,8 @@ class LaserControllerWindow(LayoutMixin, CardsMixin, ThemeMixin, DialogsMixin, M
         self.fit_segment.setVisible(has_content)
         self.crop_button.setVisible(self.artwork_pixmap is not None)
         self.crop_button.setEnabled(not busy)
+        self.resize_button.setVisible(self.artwork_pixmap is not None)
+        self.resize_button.setEnabled(not busy)
         self.gcode_editor.setReadOnly(busy)
         self.image_button.setEnabled(not busy)
         self.gcode_open_button.setEnabled(not busy)

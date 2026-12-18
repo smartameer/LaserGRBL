@@ -161,7 +161,7 @@ class ProjectsMixin:
         self.image_path = None
         self.artwork_pixmap = None
         self.aspect_ratio = None
-        self._exit_crop_mode()
+        self._exit_selection_mode()
         self.crop_fraction = tuple(project["crop_fraction"]) if project.get("crop_fraction") else None
         artwork = project.get("artwork")
         if artwork and (folder / artwork).exists():
